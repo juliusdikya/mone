@@ -47,9 +47,14 @@ struct ReceiptImportView: View {
                     } description: {
                         Text(message)
                     } actions: {
-                        Button("Try Again") {
-                            photoItem = nil
-                            viewModel.reset()
+                        VStack(spacing: DesignTokens.Spacing.sm) {
+                            Button("Try Again") {
+                                photoItem = nil
+                                viewModel.reset()
+                            }
+                            Button("Enter Manually") {
+                                viewModel.continueManually()
+                            }
                         }
                     }
                 }

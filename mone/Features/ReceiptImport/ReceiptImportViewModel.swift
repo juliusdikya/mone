@@ -80,6 +80,15 @@ final class ReceiptImportViewModel {
         }
     }
 
+    /// Falls back to a blank, fully editable form when OCR or on-device AI
+    /// is unavailable or failed — the user enters the transaction manually
+    /// instead of being stuck on the error screen.
+    func continueManually() {
+        validationErrors = []
+        duplicateWarning = nil
+        step = .reviewing
+    }
+
     private func apply(_ parsed: ParsedReceipt, validation: ReceiptValidationResult) {
         type = mapKind(parsed.kind)
         amountText = validation.amountMinorUnits.map(String.init) ?? ""

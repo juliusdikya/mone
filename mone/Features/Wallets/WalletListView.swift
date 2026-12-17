@@ -3,11 +3,23 @@ import SwiftUI
 struct WalletListView: View {
     @State private var viewModel: WalletListViewModel
     @State private var showingForm = false
+    @State private var selectedWallet: Wallet?
     private let walletRepository: WalletRepository
+    private let defaultCurrencyCode: String
 
-    init(walletRepository: WalletRepository) {
+    init(
+        walletRepository: WalletRepository,
+        transactionRepository: TransactionRepository,
+        balanceCalculator: BalanceCalculating,
+        defaultCurrencyCode: String = "IDR"
+    ) {
         self.walletRepository = walletRepository
-        _viewModel = State(initialValue: WalletListViewModel(walletRepository: walletRepository))
+        self.defaultCurrencyCode = defaultCurrencyCode
+        _viewModel = State(initialValue: WalletListViewModel(
+            walletRepository: walletRepository,
+            transactionRepository: transactionRepository,
+            balanceCalculator: balanceCalculator
+        ))
     }
 
     var body: some View {
@@ -21,12 +33,15 @@ struct WalletListView: View {
                             VStack(alignment: .leading, spacing: DesignTokens.Spacing.xs) {
                                 Text(wallet.name)
                                 Text(CurrencyFormatting.format(
-                                    minorUnits: wallet.openingBalanceMinorUnits,
+                                    minorUnits: viewModel.balances[wallet.id] ?? wallet.openingBalanceMinorUnits,
                                     currencyCode: wallet.currencyCode
                                 ))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                             }
+                            .contentShape(Rectangle())
+                            .onTapGesture { selectedWallet = wallet }
+                            .accessibilityAddTraits(.isButton)
                         }
                         .onDelete { indexSet in
                             for index in indexSet {
@@ -43,7 +58,10 @@ struct WalletListView: View {
                 }
             }
             .sheet(isPresented: $showingForm, onDismiss: { viewModel.load() }) {
-                WalletFormView(walletRepository: walletRepository)
+                WalletFormView(walletRepository: walletRepository, defaultCurrencyCode: defaultCurrencyCode)
+            }
+            .sheet(item: $selectedWallet, onDismiss: { viewModel.load() }) { wallet in
+                WalletFormView(walletRepository: walletRepository, defaultCurrencyCode: defaultCurrencyCode, wallet: wallet)
             }
             .onAppear { viewModel.load() }
         }
@@ -51,5 +69,9 @@ struct WalletListView: View {
 }
 
 #Preview {
-    WalletListView(walletRepository: MockWalletRepository())
+    WalletListView(
+        walletRepository: MockWalletRepository(),
+        transactionRepository: MockTransactionRepository(),
+        balanceCalculator: BalanceCalculator()
+    )
 }

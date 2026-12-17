@@ -3,6 +3,7 @@ import SwiftUI
 struct BudgetListView: View {
     @State private var viewModel: BudgetListViewModel
     @State private var showingForm = false
+    @State private var selectedBudget: Budget?
     private let budgetRepository: BudgetRepository
     private let categoryRepository: CategoryRepository
 
@@ -11,7 +12,8 @@ struct BudgetListView: View {
         transactionRepository: TransactionRepository,
         reportingService: ReportingService,
         budgetProgressCalculator: BudgetProgressCalculating,
-        categoryRepository: CategoryRepository
+        categoryRepository: CategoryRepository,
+        monthStartDay: Int
     ) {
         self.budgetRepository = budgetRepository
         self.categoryRepository = categoryRepository
@@ -19,7 +21,8 @@ struct BudgetListView: View {
             budgetRepository: budgetRepository,
             transactionRepository: transactionRepository,
             reportingService: reportingService,
-            progressCalculator: budgetProgressCalculator
+            progressCalculator: budgetProgressCalculator,
+            monthStartDay: monthStartDay
         ))
     }
 
@@ -32,6 +35,9 @@ struct BudgetListView: View {
                     List {
                         ForEach(viewModel.progresses, id: \.budget.id) { progress in
                             BudgetRow(progress: progress)
+                            .contentShape(Rectangle())
+                            .onTapGesture { selectedBudget = progress.budget }
+                            .accessibilityAddTraits(.isButton)
                         }
                         .onDelete { indexSet in
                             for index in indexSet {
@@ -50,6 +56,9 @@ struct BudgetListView: View {
             .sheet(isPresented: $showingForm, onDismiss: { viewModel.load() }) {
                 BudgetFormView(budgetRepository: budgetRepository, categoryRepository: categoryRepository)
             }
+            .sheet(item: $selectedBudget, onDismiss: { viewModel.load() }) { budget in
+                BudgetFormView(budgetRepository: budgetRepository, categoryRepository: categoryRepository, budget: budget)
+            }
             .onAppear { viewModel.load() }
         }
     }
@@ -61,6 +70,7 @@ struct BudgetListView: View {
         transactionRepository: MockTransactionRepository(),
         reportingService: ReportingCalculator(),
         budgetProgressCalculator: BudgetProgressCalculator(),
-        categoryRepository: MockCategoryRepository()
+        categoryRepository: MockCategoryRepository(),
+        monthStartDay: 1
     )
 }

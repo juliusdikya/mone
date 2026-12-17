@@ -3,6 +3,7 @@ import SwiftUI
 struct RecurringScheduleListView: View {
     @State private var viewModel: RecurringScheduleListViewModel
     @State private var showingForm = false
+    @State private var selectedSchedule: RecurringSchedule?
     private let transactionRepository: TransactionRepository
     private let scheduleRepository: RecurringScheduleRepository
     private let walletRepository: WalletRepository
@@ -29,6 +30,9 @@ struct RecurringScheduleListView: View {
                 List {
                     ForEach(viewModel.schedules, id: \.id) { schedule in
                         RecurringScheduleRow(schedule: schedule)
+                            .contentShape(Rectangle())
+                            .onTapGesture { selectedSchedule = schedule }
+                            .accessibilityAddTraits(.isButton)
                     }
                     .onDelete { indexSet in
                         for index in indexSet {
@@ -51,6 +55,10 @@ struct RecurringScheduleListView: View {
                 walletRepository: walletRepository,
                 categoryRepository: categoryRepository
             )
+        }
+        .sheet(item: $selectedSchedule, onDismiss: { viewModel.load() }) { schedule in
+            RecurringScheduleFormView(transactionRepository: transactionRepository, scheduleRepository: scheduleRepository,
+                                      walletRepository: walletRepository, categoryRepository: categoryRepository, schedule: schedule)
         }
         .onAppear { viewModel.load() }
     }

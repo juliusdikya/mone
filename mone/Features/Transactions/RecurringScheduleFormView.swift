@@ -8,15 +8,17 @@ struct RecurringScheduleFormView: View {
         transactionRepository: TransactionRepository,
         scheduleRepository: RecurringScheduleRepository,
         walletRepository: WalletRepository,
-        categoryRepository: CategoryRepository
+        categoryRepository: CategoryRepository,
+        schedule: RecurringSchedule? = nil
     ) {
-        let wallets = (try? walletRepository.fetchAll(includeArchived: false)) ?? []
-        let categories = (try? categoryRepository.fetchAll(kind: nil, includeArchived: false)) ?? []
+        let wallets = (try? walletRepository.fetchAll(includeArchived: schedule != nil)) ?? []
+        let categories = (try? categoryRepository.fetchAll(kind: nil, includeArchived: schedule != nil)) ?? []
         _viewModel = State(initialValue: RecurringScheduleFormViewModel(
             transactionRepository: transactionRepository,
             scheduleRepository: scheduleRepository,
             wallets: wallets,
-            categories: categories
+            categories: categories,
+            schedule: schedule
         ))
     }
 
@@ -59,14 +61,14 @@ struct RecurringScheduleFormView: View {
                         .numericKeyboard()
                 }
 
-                DatePicker("Starts", selection: $viewModel.startDate, displayedComponents: .date)
+                DatePicker(viewModel.isEditing ? "Next due" : "Starts", selection: $viewModel.startDate, displayedComponents: .date)
                 Toggle("Confirm before posting", isOn: $viewModel.requiresConfirmation)
 
                 if let errorMessage = viewModel.errorMessage {
                     Text(errorMessage).foregroundStyle(.red)
                 }
             }
-            .navigationTitle("New Recurring")
+            .navigationTitle(viewModel.isEditing ? "Edit Recurring" : "New Recurring")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

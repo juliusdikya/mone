@@ -4,13 +4,21 @@ struct TransactionFormView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel: TransactionFormViewModel
 
-    init(transactionRepository: TransactionRepository, walletRepository: WalletRepository, categoryRepository: CategoryRepository) {
-        let wallets = (try? walletRepository.fetchAll(includeArchived: false)) ?? []
-        let categories = (try? categoryRepository.fetchAll(kind: nil, includeArchived: false)) ?? []
+    init(
+        transactionRepository: TransactionRepository,
+        walletRepository: WalletRepository,
+        categoryRepository: CategoryRepository,
+        defaultWalletID: UUID? = nil,
+        transaction: Transaction? = nil
+    ) {
+        let wallets = (try? walletRepository.fetchAll(includeArchived: transaction != nil)) ?? []
+        let categories = (try? categoryRepository.fetchAll(kind: nil, includeArchived: transaction != nil)) ?? []
         _viewModel = State(initialValue: TransactionFormViewModel(
             transactionRepository: transactionRepository,
             wallets: wallets,
-            categories: categories
+            categories: categories,
+            defaultWalletID: defaultWalletID,
+            transaction: transaction
         ))
     }
 
@@ -21,6 +29,9 @@ struct TransactionFormView: View {
                     Text("Expense").tag(TransactionType.expense)
                     Text("Income").tag(TransactionType.income)
                     Text("Transfer").tag(TransactionType.transfer)
+                    if viewModel.type == .adjustment {
+                        Text("Adjustment").tag(TransactionType.adjustment)
+                    }
                 }
                 .pickerStyle(.segmented)
 
@@ -58,7 +69,7 @@ struct TransactionFormView: View {
                     Text(errorMessage).foregroundStyle(.red)
                 }
             }
-            .navigationTitle("New Transaction")
+            .navigationTitle(viewModel.isEditing ? "Edit Transaction" : "New Transaction")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

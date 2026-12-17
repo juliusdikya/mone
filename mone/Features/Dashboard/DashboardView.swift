@@ -6,12 +6,14 @@ struct DashboardView: View {
     init(
         walletRepository: WalletRepository,
         transactionRepository: TransactionRepository,
-        reportingService: ReportingService
+        reportingService: ReportingService,
+        monthStartDay: Int
     ) {
         _viewModel = State(initialValue: DashboardViewModel(
             walletRepository: walletRepository,
             transactionRepository: transactionRepository,
-            reportingService: reportingService
+            reportingService: reportingService,
+            monthStartDay: monthStartDay
         ))
     }
 
@@ -53,6 +55,7 @@ struct DashboardView: View {
     DashboardView(
         walletRepository: MockWalletRepository(),
         transactionRepository: MockTransactionRepository(),
-        reportingService: ReportingCalculator()
+        reportingService: ReportingCalculator(),
+        monthStartDay: 1
     )
 }

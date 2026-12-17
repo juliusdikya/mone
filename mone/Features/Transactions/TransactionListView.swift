@@ -3,21 +3,25 @@ import SwiftUI
 struct TransactionListView: View {
     @State private var viewModel: TransactionListViewModel
     @State private var showingForm = false
+    @State private var selectedTransaction: Transaction?
     private let transactionRepository: TransactionRepository
     private let walletRepository: WalletRepository
     private let categoryRepository: CategoryRepository
     private let scheduleRepository: RecurringScheduleRepository
+    private let defaultWalletID: UUID?
 
     init(
         transactionRepository: TransactionRepository,
         walletRepository: WalletRepository,
         categoryRepository: CategoryRepository,
-        scheduleRepository: RecurringScheduleRepository
+        scheduleRepository: RecurringScheduleRepository,
+        defaultWalletID: UUID? = nil
     ) {
         self.transactionRepository = transactionRepository
         self.walletRepository = walletRepository
         self.categoryRepository = categoryRepository
         self.scheduleRepository = scheduleRepository
+        self.defaultWalletID = defaultWalletID
         _viewModel = State(initialValue: TransactionListViewModel(transactionRepository: transactionRepository))
     }
 
@@ -30,6 +34,9 @@ struct TransactionListView: View {
                     List {
                         ForEach(viewModel.transactions, id: \.id) { transaction in
                             TransactionRow(transaction: transaction)
+                            .contentShape(Rectangle())
+                            .onTapGesture { selectedTransaction = transaction }
+                            .accessibilityAddTraits(.isButton)
                         }
                         .onDelete { indexSet in
                             for index in indexSet {
@@ -59,7 +66,8 @@ struct TransactionListView: View {
                 TransactionFormView(
                     transactionRepository: transactionRepository,
                     walletRepository: walletRepository,
-                    categoryRepository: categoryRepository
+                    categoryRepository: categoryRepository,
+                    defaultWalletID: defaultWalletID
                 )
             }
             .safeAreaInset(edge: .bottom) {
@@ -72,6 +80,10 @@ struct TransactionListView: View {
                     .padding()
                     .background(.bar)
                 }
+            }
+            .sheet(item: $selectedTransaction, onDismiss: { viewModel.load() }) { transaction in
+                TransactionFormView(transactionRepository: transactionRepository, walletRepository: walletRepository,
+                                    categoryRepository: categoryRepository, transaction: transaction)
             }
             .onAppear { viewModel.load() }
         }

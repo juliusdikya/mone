@@ -19,6 +19,9 @@ final class DependencyContainer {
     let receiptOCRService: ReceiptOCRService
     let receiptParsingService: ReceiptParsingService
     let receiptValidationService: ReceiptValidationService
+    let exportService: ExportService
+    let settingsStore: AppSettingsStore
+    let appLockService: AppLockService
     let categorySeeder: CategorySeeding
 
     init(modelContext: ModelContext) {
@@ -37,6 +40,9 @@ final class DependencyContainer {
         self.receiptOCRService = VisionReceiptOCRService()
         self.receiptParsingService = FoundationModelsReceiptParsingService()
         self.receiptValidationService = DefaultReceiptValidationService()
+        self.exportService = DefaultExportService()
+        self.settingsStore = UserDefaultsAppSettingsStore()
+        self.appLockService = BiometricAppLockService()
         self.categorySeeder = DefaultCategorySeeder(categoryRepository: self.categoryRepository)
     }
 }

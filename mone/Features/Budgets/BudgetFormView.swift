@@ -4,9 +4,9 @@ struct BudgetFormView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel: BudgetFormViewModel
 
-    init(budgetRepository: BudgetRepository, categoryRepository: CategoryRepository) {
-        let categories = (try? categoryRepository.fetchAll(kind: .expense, includeArchived: false)) ?? []
-        _viewModel = State(initialValue: BudgetFormViewModel(budgetRepository: budgetRepository, categories: categories))
+    init(budgetRepository: BudgetRepository, categoryRepository: CategoryRepository, budget: Budget? = nil) {
+        let categories = (try? categoryRepository.fetchAll(kind: .expense, includeArchived: budget != nil)) ?? []
+        _viewModel = State(initialValue: BudgetFormViewModel(budgetRepository: budgetRepository, categories: categories, budget: budget))
     }
 
     var body: some View {
@@ -28,7 +28,7 @@ struct BudgetFormView: View {
                     Text(errorMessage).foregroundStyle(.red)
                 }
             }
-            .navigationTitle("New Budget")
+            .navigationTitle(viewModel.isEditing ? "Edit Budget" : "New Budget")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

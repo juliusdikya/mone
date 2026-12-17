@@ -21,18 +21,34 @@ final class RecurringScheduleFormViewModel {
 
     private let transactionRepository: TransactionRepository
     private let scheduleRepository: RecurringScheduleRepository
+    private let schedule: RecurringSchedule?
+    var isEditing: Bool { schedule != nil }
 
     init(
         transactionRepository: TransactionRepository,
         scheduleRepository: RecurringScheduleRepository,
         wallets: [Wallet],
-        categories: [Category]
+        categories: [Category],
+        schedule: RecurringSchedule? = nil
     ) {
         self.transactionRepository = transactionRepository
         self.scheduleRepository = scheduleRepository
+        self.schedule = schedule
         self.wallets = wallets
         self.categories = categories
         self.sourceWalletID = wallets.first?.id
+        if let schedule {
+            let template = schedule.templateTransaction
+            type = template.type
+            amountText = String(template.amountMinorUnits)
+            note = template.note
+            sourceWalletID = template.sourceWallet?.id
+            categoryID = template.category?.id
+            frequency = schedule.frequency
+            customIntervalDaysText = String(schedule.customIntervalDays ?? 30)
+            startDate = schedule.nextDueDate
+            requiresConfirmation = schedule.requiresConfirmation
+        }
     }
 
     var categoriesForSelectedType: [Category] {
@@ -50,7 +66,7 @@ final class RecurringScheduleFormViewModel {
             errorMessage = "Select a wallet."
             return false
         }
-        guard let categoryID, let category = categories.first(where: { $0.id == categoryID }) else {
+        guard let categoryID, let category = categoriesForSelectedType.first(where: { $0.id == categoryID }) else {
             errorMessage = "Select a category."
             return false
         }
@@ -65,23 +81,45 @@ final class RecurringScheduleFormViewModel {
         }
 
         do {
-            let template = try transactionRepository.create(
-                Transaction(
-                    type: type,
-                    amountMinorUnits: amount,
-                    note: note.trimmingCharacters(in: .whitespacesAndNewlines),
-                    isRecurringTemplate: true,
-                    sourceWallet: wallet,
-                    category: category
+            if let schedule {
+                let template = schedule.templateTransaction
+                let oldTemplate = (template.type, template.amountMinorUnits, template.note, template.sourceWallet, template.category)
+                let oldSchedule = (schedule.frequency, schedule.customIntervalDays, schedule.nextDueDate, schedule.requiresConfirmation)
+                template.type = type
+                template.amountMinorUnits = amount
+                template.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
+                template.sourceWallet = wallet
+                template.category = category
+                schedule.frequency = frequency
+                schedule.customIntervalDays = customIntervalDays
+                schedule.nextDueDate = startDate
+                schedule.requiresConfirmation = requiresConfirmation
+                do {
+                    try scheduleRepository.update(schedule)
+                } catch {
+                    (template.type, template.amountMinorUnits, template.note, template.sourceWallet, template.category) = oldTemplate
+                    (schedule.frequency, schedule.customIntervalDays, schedule.nextDueDate, schedule.requiresConfirmation) = oldSchedule
+                    throw error
+                }
+            } else {
+                let template = try transactionRepository.create(
+                    Transaction(
+                        type: type,
+                        amountMinorUnits: amount,
+                        note: note.trimmingCharacters(in: .whitespacesAndNewlines),
+                        isRecurringTemplate: true,
+                        sourceWallet: wallet,
+                        category: category
+                    )
                 )
-            )
-            try scheduleRepository.create(
-                templateTransaction: template,
-                frequency: frequency,
-                customIntervalDays: customIntervalDays,
-                nextDueDate: startDate,
-                requiresConfirmation: requiresConfirmation
-            )
+                try scheduleRepository.create(
+                    templateTransaction: template,
+                    frequency: frequency,
+                    customIntervalDays: customIntervalDays,
+                    nextDueDate: startDate,
+                    requiresConfirmation: requiresConfirmation
+                )
+            }
             errorMessage = nil
             return true
         } catch {

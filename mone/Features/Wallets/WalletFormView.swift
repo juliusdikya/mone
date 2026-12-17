@@ -4,8 +4,12 @@ struct WalletFormView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel: WalletFormViewModel
 
-    init(walletRepository: WalletRepository) {
-        _viewModel = State(initialValue: WalletFormViewModel(walletRepository: walletRepository))
+    init(walletRepository: WalletRepository, defaultCurrencyCode: String = "IDR", wallet: Wallet? = nil) {
+        _viewModel = State(initialValue: WalletFormViewModel(
+            walletRepository: walletRepository,
+            defaultCurrencyCode: defaultCurrencyCode,
+            wallet: wallet
+        ))
     }
 
     var body: some View {
@@ -17,14 +21,16 @@ struct WalletFormView: View {
                         Text(type.rawValue.capitalized).tag(type)
                     }
                 }
-                TextField("Opening balance", text: $viewModel.openingBalanceText)
-                    .numericKeyboard()
+                if !viewModel.isEditing {
+                    TextField("Opening balance", text: $viewModel.openingBalanceText)
+                        .numericKeyboard()
+                }
                 Toggle("Exclude from total", isOn: $viewModel.excludeFromTotal)
                 if let errorMessage = viewModel.errorMessage {
                     Text(errorMessage).foregroundStyle(.red)
                 }
             }
-            .navigationTitle("New Wallet")
+            .navigationTitle(viewModel.isEditing ? "Edit Wallet" : "New Wallet")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

@@ -20,12 +20,19 @@ struct DefaultReceiptValidationService: ReceiptValidationService {
     private let dateFormatters: [DateFormatter]
 
     init() {
-        let patterns = ["dd/MM/yyyy", "d/M/yyyy", "yyyy-MM-dd", "dd-MM-yyyy", "d MMMM yyyy"]
-        dateFormatters = patterns.map { pattern in
-            let formatter = DateFormatter()
-            formatter.dateFormat = pattern
-            formatter.locale = Locale(identifier: "id_ID")
-            return formatter
+        let dates = ["d/M/yyyy", "yyyy-MM-dd", "d-M-yyyy", "d MMM yyyy", "d MMMM yyyy"]
+        // Try complete timestamps before date-only formats so time is retained.
+        let patterns = dates.flatMap { date in
+            ["\(date) HH:mm:ss", "\(date) HH:mm"]
+        } + dates
+        dateFormatters = ["id_ID", "en_US_POSIX"].flatMap { locale in
+            patterns.map { pattern in
+                let formatter = DateFormatter()
+                formatter.locale = Locale(identifier: locale)
+                formatter.dateFormat = pattern
+                formatter.isLenient = false
+                return formatter
+            }
         }
     }
 
@@ -65,8 +72,9 @@ struct DefaultReceiptValidationService: ReceiptValidationService {
     }
 
     private func parseDate(_ text: String) -> Date? {
+        let normalized = text.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
         for formatter in dateFormatters {
-            if let date = formatter.date(from: text) {
+            if let date = formatter.date(from: normalized) {
                 return date
             }
         }

@@ -11,9 +11,19 @@ final class WalletFormViewModel {
     private(set) var errorMessage: String?
 
     private let walletRepository: WalletRepository
+    private let wallet: Wallet?
+    var isEditing: Bool { wallet != nil }
 
-    init(walletRepository: WalletRepository) {
+    init(walletRepository: WalletRepository, defaultCurrencyCode: String = "IDR", wallet: Wallet? = nil) {
         self.walletRepository = walletRepository
+        self.wallet = wallet
+        self.currencyCode = wallet?.currencyCode ?? defaultCurrencyCode
+        if let wallet {
+            name = wallet.name
+            type = wallet.type
+            openingBalanceText = String(wallet.openingBalanceMinorUnits)
+            excludeFromTotal = wallet.excludeFromTotal
+        }
     }
 
     var canSave: Bool {
@@ -28,13 +38,24 @@ final class WalletFormViewModel {
         }
         let openingBalance = CurrencyFormatting.parseMinorUnits(from: openingBalanceText) ?? 0
         do {
-            try walletRepository.create(
-                name: name.trimmingCharacters(in: .whitespaces),
-                type: type,
-                currencyCode: currencyCode,
-                openingBalanceMinorUnits: openingBalance,
-                excludeFromTotal: excludeFromTotal
-            )
+            if let wallet {
+                let old = (wallet.name, wallet.type, wallet.excludeFromTotal)
+                wallet.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+                wallet.type = type
+                wallet.excludeFromTotal = excludeFromTotal
+                do { try walletRepository.update(wallet) } catch {
+                    (wallet.name, wallet.type, wallet.excludeFromTotal) = old
+                    throw error
+                }
+            } else {
+                try walletRepository.create(
+                    name: name.trimmingCharacters(in: .whitespaces),
+                    type: type,
+                    currencyCode: currencyCode,
+                    openingBalanceMinorUnits: openingBalance,
+                    excludeFromTotal: excludeFromTotal
+                )
+            }
             errorMessage = nil
             return true
         } catch {

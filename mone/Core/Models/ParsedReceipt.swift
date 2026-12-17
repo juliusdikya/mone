@@ -22,7 +22,7 @@ struct ParsedReceipt {
     @Guide(description: "The merchant, recipient, or counterparty name shown on the receipt.")
     let merchant: String
 
-    @Guide(description: "The transaction date exactly as written on the receipt, e.g. 12/08/2026 or 12 Agustus 2026.")
+    @Guide(description: "The complete transaction date AND time exactly as written on the receipt, e.g. 09 Oct 2026 07:34:20 or 12 Agustus 2026 14:30. Always include the time and seconds when shown, even if on a separate line. If no time is shown, include only the date.")
     let dateText: String
 
     @Guide(description: "Best-guess category name for this transaction, e.g. Makanan & Minuman, Transportasi, Gaji.")

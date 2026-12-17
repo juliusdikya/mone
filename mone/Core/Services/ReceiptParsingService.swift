@@ -36,7 +36,9 @@ struct FoundationModelsReceiptParsingService: ReceiptParsingService {
             confirmations, and bank/e-wallet transfer proofs (QRIS, BCA, Mandiri, BRI, BNI, \
             GoPay, OVO, DANA, ShopeePay, marketplace receipts). Read the OCR text and extract \
             the fields exactly as described. If a field isn't present, make a reasonable guess \
-            or leave it empty; never invent an amount.
+            or leave it empty; never invent an amount. For dateText, preserve the complete \
+            transaction date and time, including seconds when present. Join date and time \
+            with a space if they appear on separate lines. Never invent a missing time.
             """)
 
         do {

@@ -6,6 +6,8 @@ import SwiftUI
     private let dependencyContainer: DependencyContainer
     private let initialPendingRecurring: [PendingRecurringTransaction]
     @State private var showingPendingRecurring: Bool
+    @State private var isUnlocked = false
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         let schema = Schema([
@@ -38,40 +40,16 @@ import SwiftUI
 
     var body: some Scene {
         WindowGroup {
-            TabView {
-                DashboardView(
-                    walletRepository: dependencyContainer.walletRepository,
-                    transactionRepository: dependencyContainer.transactionRepository,
-                    reportingService: dependencyContainer.reportingService
-                )
-                .tabItem { Label("Dashboard", systemImage: "house") }
-                WalletListView(walletRepository: dependencyContainer.walletRepository)
-                    .tabItem { Label("Wallets", systemImage: "wallet.pass") }
-                TransactionListView(
-                    transactionRepository: dependencyContainer.transactionRepository,
-                    walletRepository: dependencyContainer.walletRepository,
-                    categoryRepository: dependencyContainer.categoryRepository,
-                    scheduleRepository: dependencyContainer.scheduleRepository
-                )
-                .tabItem { Label("Transactions", systemImage: "list.bullet") }
-                BudgetListView(
-                    budgetRepository: dependencyContainer.budgetRepository,
-                    transactionRepository: dependencyContainer.transactionRepository,
-                    reportingService: dependencyContainer.reportingService,
-                    budgetProgressCalculator: dependencyContainer.budgetProgressCalculator,
-                    categoryRepository: dependencyContainer.categoryRepository
-                )
-                .tabItem { Label("Budgets", systemImage: "chart.pie") }
-                ReceiptImportView(
-                    walletRepository: dependencyContainer.walletRepository,
-                    categoryRepository: dependencyContainer.categoryRepository,
-                    ocrService: dependencyContainer.receiptOCRService,
-                    parsingService: dependencyContainer.receiptParsingService,
-                    validationService: dependencyContainer.receiptValidationService,
-                    transactionRepository: dependencyContainer.transactionRepository
-                )
-                .tabItem { Label("Import", systemImage: "camera.viewfinder") }
+            Group {
+                if dependencyContainer.settingsStore.appLockEnabled {
+                    AppLockGateView(appLockService: dependencyContainer.appLockService, isUnlocked: $isUnlocked) {
+                        mainTabs
+                    }
+                } else {
+                    mainTabs
+                }
             }
+            .preferredColorScheme(preferredColorScheme)
             .sheet(isPresented: $showingPendingRecurring) {
                 RecurringPendingView(
                     initialQueue: initialPendingRecurring,
@@ -79,7 +57,75 @@ import SwiftUI
                     onFinished: { showingPendingRecurring = false }
                 )
             }
+            .onChange(of: scenePhase) { _, newPhase in
+                if newPhase == .background, dependencyContainer.settingsStore.appLockEnabled {
+                    isUnlocked = false
+                }
+            }
         }
         .modelContainer(modelContainer)
+    }
+
+    @ViewBuilder
+    private var mainTabs: some View {
+        TabView {
+            DashboardView(
+                walletRepository: dependencyContainer.walletRepository,
+                transactionRepository: dependencyContainer.transactionRepository,
+                reportingService: dependencyContainer.reportingService,
+                monthStartDay: dependencyContainer.settingsStore.monthStartDay
+            )
+            .tabItem { Label("Dashboard", systemImage: "house") }
+            WalletListView(
+                walletRepository: dependencyContainer.walletRepository,
+                transactionRepository: dependencyContainer.transactionRepository,
+                balanceCalculator: dependencyContainer.balanceCalculator,
+                defaultCurrencyCode: dependencyContainer.settingsStore.defaultCurrencyCode
+            )
+            .tabItem { Label("Wallets", systemImage: "wallet.pass") }
+            TransactionListView(
+                transactionRepository: dependencyContainer.transactionRepository,
+                walletRepository: dependencyContainer.walletRepository,
+                categoryRepository: dependencyContainer.categoryRepository,
+                scheduleRepository: dependencyContainer.scheduleRepository,
+                defaultWalletID: dependencyContainer.settingsStore.defaultWalletID
+            )
+            .tabItem { Label("Transactions", systemImage: "list.bullet") }
+            BudgetListView(
+                budgetRepository: dependencyContainer.budgetRepository,
+                transactionRepository: dependencyContainer.transactionRepository,
+                reportingService: dependencyContainer.reportingService,
+                budgetProgressCalculator: dependencyContainer.budgetProgressCalculator,
+                categoryRepository: dependencyContainer.categoryRepository,
+                monthStartDay: dependencyContainer.settingsStore.monthStartDay
+            )
+            .tabItem { Label("Budgets", systemImage: "chart.pie") }
+            ReceiptImportView(
+                walletRepository: dependencyContainer.walletRepository,
+                categoryRepository: dependencyContainer.categoryRepository,
+                ocrService: dependencyContainer.receiptOCRService,
+                parsingService: dependencyContainer.receiptParsingService,
+                validationService: dependencyContainer.receiptValidationService,
+                transactionRepository: dependencyContainer.transactionRepository
+            )
+            .tabItem { Label("Import", systemImage: "camera.viewfinder") }
+            SettingsView(
+                settingsStore: dependencyContainer.settingsStore,
+                walletRepository: dependencyContainer.walletRepository,
+                categoryRepository: dependencyContainer.categoryRepository,
+                transactionRepository: dependencyContainer.transactionRepository,
+                budgetRepository: dependencyContainer.budgetRepository,
+                exportService: dependencyContainer.exportService
+            )
+            .tabItem { Label("Settings", systemImage: "gearshape") }
+        }
+    }
+
+    private var preferredColorScheme: ColorScheme? {
+        switch dependencyContainer.settingsStore.colorScheme {
+        case .system: return nil
+        case .light: return .light
+        case .dark: return .dark
+        }
     }
 }
